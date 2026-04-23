@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="GuessTheNumber.ConsoleApp/GuessTheNumber.ConsoleApp.csproj" />
+  <Project Path="GuessTheNumber.Library/GuessTheNumber.Library.csproj" />
+</Solution>
