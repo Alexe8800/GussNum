@@ -9,16 +9,19 @@ public sealed class GameApplication
 {
     private readonly IGameEngine _gameEngine;
     private readonly IGameRulesProvider _gameRulesProvider;
-    private readonly IUserInterface _userInterface;
+    private readonly IPlayerInput _playerInput;
+    private readonly IGameOutput _gameOutput;
 
     public GameApplication(
         IGameEngine gameEngine,
         IGameRulesProvider gameRulesProvider,
-        IUserInterface userInterface)
+        IPlayerInput playerInput,
+        IGameOutput gameOutput)
     {
         _gameEngine = gameEngine;
         _gameRulesProvider = gameRulesProvider;
-        _userInterface = userInterface;
+        _playerInput = playerInput;
+        _gameOutput = gameOutput;
     }
 
     public void Run()
@@ -31,29 +34,29 @@ public sealed class GameApplication
         while (!session.IsFinished)
         {
             var remainingAttempts = session.Rules.MaxAttempts - session.AttemptsUsed;
-            var guess = _userInterface.AskGuess(
+            var guess = _playerInput.AskGuess(
                 session.Rules.MinNumber,
                 session.Rules.MaxNumber,
                 remainingAttempts);
 
             var result = _gameEngine.MakeGuess(session, guess);
-            _userInterface.ShowHint(result.Outcome, result.RemainingAttempts);
+            _gameOutput.ShowHint(result.Outcome, result.RemainingAttempts);
         }
 
         if (session.IsWon)
         {
-            _userInterface.ShowWin(session.AttemptsUsed);
+            _gameOutput.ShowWin(session.AttemptsUsed);
             return;
         }
 
-        _userInterface.ShowLose(session.SecretNumber);
+        _gameOutput.ShowLose(session.SecretNumber);
     }
 
     private string AskDifficultyUntilValid(IReadOnlyCollection<GameRules> availableRules)
     {
         while (true)
         {
-            var difficulty = _userInterface.AskDifficulty(availableRules);
+            var difficulty = _playerInput.AskDifficulty(availableRules);
 
             try
             {

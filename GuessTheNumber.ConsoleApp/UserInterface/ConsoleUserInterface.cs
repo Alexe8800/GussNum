@@ -3,7 +3,7 @@ using GuessTheNumber.Library.Models;
 
 namespace GuessTheNumber.ConsoleApp.UserInterface;
 
-public sealed class ConsoleUserInterface : IUserInterface
+public sealed class ConsoleUserInterface : IPlayerInput, IGameOutput
 {
     public string AskDifficulty(IReadOnlyCollection<GameRules> availableRules)
     {
