@@ -3,12 +3,15 @@
 using GuessTheNumber.ConsoleApp;
 // Подключает пространство имён с реализацией пользовательского интерфейса
 using GuessTheNumber.ConsoleApp.UserInterface;
+using GuessTheNumber.Library.Implementations;
+
 // Импорт интерфейсов библиотечного проекта (контракты сервисов)
 using GuessTheNumber.Library.Interfaces;
 // Импорт реализаций служб из библиотечного проекта
 using GuessTheNumber.Library.Services;
 // Подключение библиотеки для внедрения зависимостей (DI)
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Configuration;
 
 // Создаём коллекцию регистраций сервисов — конфигурация DI-контейнера
 //
@@ -101,7 +104,6 @@ foreach (var implementationType in difficultyImplementations)
 	// AddSingleton: одна инстанция на весь жизненный цикл контейнера
 	serviceCollection.AddSingleton(difficultyRuleType, implementationType);
 }
-
 // Регистрируем конкретные сервисы с указанием интерфейса и реализации
 // RandomNumberGenerator будет предоставляться как IRandomNumberGenerator (Singleton)
 serviceCollection.AddSingleton<IRandomNumberGenerator, RandomNumberGenerator>();
@@ -111,10 +113,29 @@ serviceCollection.AddSingleton<IGameRulesProvider, DifficultyRulesProvider>();
 // (новый экземпляр при каждом запросе)
 serviceCollection.AddTransient<IGameEngine, GuessTheNumberEngine>();
 
-// Консольный пользовательский интерфейс как Singleton
-serviceCollection.AddSingleton<IPlayerInput, ConsoleUserInterface>();
-serviceCollection.AddSingleton<IGameOutput, ConsoleUserInterface>();
-// Регистрируем сам GameApplication (без интерфейса) как Transient
+// Загружаем конфигурацию из appsettings.json (при наличии) и переменных окружения
+var configuration = new ConfigurationBuilder()
+	.SetBasePath(AppContext.BaseDirectory)
+	.AddJsonFile("appsettings.json", optional: true, reloadOnChange: true)
+	.Build();
+
+// Берём токен из конфигурации (appsettings.json) или, при отсутствии, из переменных окружения
+var telegramToken = configuration["Telegram:BotToken"]; 
+if (string.IsNullOrWhiteSpace(telegramToken))
+	telegramToken = Environment.GetEnvironmentVariable("TELEGRAM_BOT_TOKEN");
+if (!string.IsNullOrWhiteSpace(telegramToken))
+{
+	var telegramUi = new GuessTheNumber.ConsoleApp.UserInterface.Telegram(telegramToken);
+	serviceCollection.AddSingleton<IPlayerInput>(telegramUi);
+	serviceCollection.AddSingleton<IGameOutput>(telegramUi);
+}
+else
+{
+	// Консольный пользовательский интерфейс как Singleton
+	serviceCollection.AddSingleton<IPlayerInput, ConsoleUserInterface>();
+	serviceCollection.AddSingleton<IGameOutput, ConsoleUserInterface>();
+}
+// Регистрируем сам GameApplication (без интерфейса) как Transient 
 serviceCollection.AddTransient<GameApplication>();
 
 // Создаём контейнер (ServiceProvider) на основе регистраций
